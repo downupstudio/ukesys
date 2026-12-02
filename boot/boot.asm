@@ -9,16 +9,37 @@ start:
     mov ds, ax
     mov es, ax
     mov ss, ax
-    mov sp, 0x7C00
+    mov sp, 0x6000
     sti
 
     mov [boot_drive], dl
+
+    mov ax, 0x4F01
+    mov cx, 0x118
+    mov bx, 0x8000
+    mov es, bx
+    xor di, di
+    int 0x10
+
+    mov eax, [es:40]
+    mov [0x5000], eax
+    movzx eax, word [es:16]
+    mov [0x5004], eax
+    movzx eax, byte [es:25]
+    mov [0x5008], eax
+
+    xor ax, ax
+    mov es, ax
+
+    mov ax, 0x4F02
+    mov bx, 0x118 + 0x4000
+    int 0x10
 
     mov ax, 0x2401
     int 0x15
 
     mov bx, KERNEL_OFFSET
-    mov al, 4
+    mov al, 16
     mov ch, 0
     mov cl, 2
     mov dh, 0
@@ -54,28 +75,11 @@ disk_load:
     jc  disk_error
     popa
     ret
-
 disk_error:
-    mov si, msg_err
-    call puts
-    jmp $
-
-puts:
-    pusha
-.next:
-    lodsb
-    or  al, al
-    jz  .done
-    mov ah, 0x0E
-    mov bx, 0x0007
-    int 0x10
-    jmp .next
-.done:
-    popa
-    ret
+    hlt
+    jmp disk_error
 
 boot_drive: db 0
-msg_err: db "Disk read error!", 0
 
 gdt_start:
     dq 0x0000000000000000
